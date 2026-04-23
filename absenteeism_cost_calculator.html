@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Absenteeism Cost Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; color: #1a2332; }
+
+  .header {
+    background: linear-gradient(135deg, #1a3c5e 0%, #2d6a9f 100%);
+    color: white;
+    padding: 28px 32px 22px;
+  }
+  .header h1 { font-size: 24px; font-weight: 700; }
+  .header p { font-size: 13px; opacity: 0.8; margin-top: 5px; }
+
+  .container { padding: 24px; max-width: 960px; margin: 0 auto; }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+  }
+  .card h2 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #2d6a9f;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e8f0f8;
+  }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 620px) { .input-grid { grid-template-columns: 1fr; } }
+
+  .field label { display: block; font-size: 12px; font-weight: 600; color: #556; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .field input, .field select {
+    width: 100%; padding: 10px 14px; border: 2px solid #dde3ec; border-radius: 8px;
+    font-size: 15px; color: #1a2332; background: #fafbfd; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: #2d6a9f; background: white; }
+  .field .hint { font-size: 11px; color: #889; margin-top: 4px; }
+
+  .slider-wrap { display: flex; align-items: center; gap: 14px; }
+  .slider-wrap input[type=range] { flex: 1; accent-color: #2d6a9f; border: none; background: transparent; padding: 0; }
+  .slider-val { font-size: 22px; font-weight: 800; color: #2d6a9f; min-width: 56px; text-align: right; }
+
+  .results-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 620px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .metric { background: #f5f8fd; border-radius: 10px; padding: 16px; border-left: 4px solid #2d6a9f; }
+  .metric.red { border-left-color: #c0392b; background: #fdf5f5; }
+  .metric.orange { border-left-color: #d35400; background: #fdf7f0; }
+  .metric.green { border-left-color: #27ae60; background: #f4fdf7; }
+  .metric.purple { border-left-color: #7d3c98; background: #f9f5fd; }
+  .metric.dark { border-left-color: #1a2332; background: #f0f2f5; }
+  .metric .mlabel { font-size: 11px; font-weight: 600; color: #667; text-transform: uppercase; letter-spacing: 0.4px; }
+  .metric .mvalue { font-size: 22px; font-weight: 800; margin: 4px 0 2px; color: #1a2332; }
+  .metric .msub { font-size: 11px; color: #889; line-height: 1.4; }
+
+  .total-box {
+    background: linear-gradient(135deg, #1a3c5e, #2d6a9f);
+    color: white; border-radius: 12px; padding: 22px 28px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+  }
+  .total-box .t-label { font-size: 13px; opacity: 0.8; }
+  .total-box .t-value { font-size: 38px; font-weight: 800; }
+  .total-box .t-sub { font-size: 12px; opacity: 0.7; margin-top: 3px; }
+  .total-right { text-align: right; }
+
+  .breakdown-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .breakdown-table th { text-align: left; color: #667; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 10px; background: #f5f8fd; }
+  .breakdown-table td { padding: 9px 10px; border-bottom: 1px solid #eef; }
+  .breakdown-table tr:last-child td { border-bottom: none; font-weight: 700; background: #f0f4f8; }
+  .breakdown-table .amt { text-align: right; font-weight: 600; color: #c0392b; }
+  .breakdown-table .note { font-size: 11px; color: #889; }
+
+  .badge { display: inline-block; background: #fff3cd; color: #856404; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+  .section-note { font-size: 12px; color: #556; background: #f8faff; border-left: 3px solid #2d6a9f; padding: 10px 14px; border-radius: 0 6px 6px 0; margin-bottom: 18px; line-height: 1.5; }
+  .source-note { font-size: 11px; color: #aab; margin-top: 16px; line-height: 1.6; border-top: 1px solid #eef; padding-top: 14px; }
+  .methods-text p { font-size: 12px; color: #556; line-height: 1.8; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>&#127982; Student Absenteeism Cost Calculator</h1>
+  <p>Quantify the full financial impact of chronic absenteeism on your school district</p>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <h2>District Profile</h2>
+    <div class="input-grid">
+      <div class="field">
+        <label>Total Student Enrollment</label>
+        <input type="number" id="enrollment" value="5000" min="100" max="500000" oninput="calc()">
+        <div class="hint">Total enrolled students K-12</div>
+      </div>
+      <div class="field">
+        <label>Per-Pupil Expenditure (Annual $)</label>
+        <input type="number" id="ppe" value="15600" min="5000" max="40000" oninput="calc()">
+        <div class="hint">National avg ≈ $15,600 &nbsp;|&nbsp; CA avg ≈ $23,000 &nbsp;|&nbsp; UT avg ≈ $12,300</div>
+      </div>
+      <div class="field">
+        <label>School Days Per Year</label>
+        <input type="number" id="days" value="180" min="150" max="200" oninput="calc()">
+        <div class="hint">Standard = 180 days</div>
+      </div>
+      <div class="field">
+        <label>State Funding Model</label>
+        <select id="fundingModel" onchange="calc()">
+          <option value="ada">ADA-Based (CA, TX, ID, KY, MO)</option>
+          <option value="enrollment">Enrollment-Based (most other states)</option>
+        </select>
+        <div class="hint">ADA states lose funding for each absent day</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Chronic Absenteeism Rate</h2>
+    <div class="section-note">
+      <strong>Definition:</strong> Chronic absenteeism = missing 10%+ of school days (~18+ days/year), for any reason. &nbsp;
+      <strong>National avg (2024–25):</strong> ~28% &nbsp;|&nbsp; <strong>Pre-pandemic:</strong> ~15% &nbsp;|&nbsp; <strong>Urban districts:</strong> often 30–40%
+    </div>
+    <div class="field">
+      <label>Your District's Chronic Absenteeism Rate &nbsp;<span class="badge" id="rate-badge">HIGH</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="abRate" min="5" max="50" value="28" step="1" oninput="updateSlider()">
+        <div class="slider-val" id="sliderDisplay">28%</div>
+      </div>
+      <div class="hint" id="rate-hint">Near national average of 28%</div>
+    </div>
+  </div>
+
+  <div class="total-box">
+    <div>
+      <div class="t-label">ESTIMATED ANNUAL DIRECT COST TO DISTRICT</div>
+      <div class="t-value" id="totalVal">$0</div>
+      <div class="t-sub" id="totalSub">Loading...</div>
+    </div>
+    <div class="total-right">
+      <div class="t-label">Cost Per Chronically Absent Student</div>
+      <div class="t-value" id="perStudentVal">$0</div>
+      <div class="t-sub">direct district burden</div>
+    </div>
+  </div>
+
+  <div class="results-grid" id="metricsGrid"></div>
+
+  <div class="card">
+    <h2>Cost Breakdown — How We Calculate This</h2>
+    <table class="breakdown-table" id="breakdownTable"></table>
+    <div class="source-note" id="sourceNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Additional Mental Health Impact Costs &nbsp;<span class="badge" style="background:#ffe0e0;color:#c0392b">Beyond Absenteeism Funding Loss</span></h2>
+    <div class="section-note">
+      Research (RAND 2024–25) finds that post-pandemic mental health challenges — anxiety, depression, social withdrawal — are a primary driver of chronic absenteeism. These costs represent what districts bear separately from lost ADA funding.
+    </div>
+    <div class="results-grid" id="mhGrid"></div>
+    <div class="total-box" style="background: linear-gradient(135deg, #5b2c6f, #7d3c98); margin-top: 16px; margin-bottom: 0;">
+      <div>
+        <div class="t-label">ADDITIONAL MENTAL HEALTH COST</div>
+        <div class="t-value" id="mhTotal">$0</div>
+        <div class="t-sub">counseling gaps + crisis response + dropout pipeline</div>
+      </div>
+      <div class="total-right">
+        <div class="t-label">COMBINED TOTAL ANNUAL BURDEN</div>
+        <div class="t-value" id="combinedTotal">$0</div>
+        <div class="t-sub">absenteeism + mental health costs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Community Economic Burden (Broader Context)</h2>
+    <div class="section-note">These figures reflect lifetime societal costs — powerful context for board presentations and community stakeholders.</div>
+    <div class="results-grid" id="communityGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Data Sources &amp; Methodology</h2>
+    <div class="methods-text">
+      <p><strong>Lost ADA Funding:</strong> Per-pupil expenditure ÷ school days × avg missed days per chronically absent student (~22 days). Keller ISD (TX) publicly reports losing $2.4M per 1 percentage point of ADA decline for 34,000 students (~$70/student). Source: Education Week, 2024.</p>
+      <p><strong>Administrative &amp; Intervention Labor:</strong> Attendance tracking, outreach calls, home visits, truancy processing. Conservative estimate of $300/chronically absent student. Source: Learning Policy Institute, 2023; district benchmarks.</p>
+      <p><strong>Academic Remediation:</strong> Tutoring, pull-out intervention programs, summer school, credit recovery. Estimated $600/chronically absent student. Source: RAND Corporation, 2024; Brookings Institution.</p>
+      <p><strong>Teacher Absence Ripple:</strong> High student absenteeism correlates with increased teacher burnout and absence, driving substitute costs. Avg substitute wage: $21.46/hr (up 35% since 2018); national schools paid ~$17B in substitute costs in 2023. Source: The 74 Million / Bureau of Labor Statistics, 2023–24.</p>
+      <p><strong>Counseling Staffing Gap:</strong> ASCA/NASP recommend 1 counselor per 250 students. Average U.S. ratio is far worse. Avg school counselor total compensation ≈ $68,000. Source: KFF School Mental Health Survey, 2025; NASP.</p>
+      <p><strong>Mental Health Crisis Response:</strong> ~40% of post-pandemic chronic absenteeism is attributed to mental health. Includes admin time, outside referrals, documentation. Source: RAND Chronic Absenteeism Report, 2024–25.</p>
+      <p><strong>Dropout Pipeline Loss:</strong> Chronically absent students are 4× more likely to drop out (U.S. Dept. of Education). Each non-graduate costs the community $478,440 in lifetime economic burden; districts lose future ADA and federal Title I allocations. Source: Penn GSE/UCLA CBCSE Report, May 2025.</p>
+      <p><strong>Community Economic Burden:</strong> $5,630 per chronically absent student (total community burden including reduced future earnings, social services, reduced tax base). Each suspension: $27,260. Each expulsion: $70,870 in social costs. Source: University of Pennsylvania Graduate School of Education / UCLA, "The Ten Billion Dollar Deficit," May 2025.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function fmt(n) {
+    if (isNaN(n)) return '$0';
+    return '$' + Math.round(n).toLocaleString();
+  }
+
+  function updateSlider() {
+    var v = parseInt(document.getElementById('abRate').value);
+    document.getElementById('sliderDisplay').textContent = v + '%';
+    var badge = document.getElementById('rate-badge');
+    var hint = document.getElementById('rate-hint');
+    if (v < 15) {
+      badge.textContent = 'LOW'; badge.style.background = '#d4edda'; badge.style.color = '#155724';
+      hint.textContent = 'Below pre-pandemic national average of 15% — excellent attendance';
+    } else if (v < 22) {
+      badge.textContent = 'MODERATE'; badge.style.background = '#fff3cd'; badge.style.color = '#856404';
+      hint.textContent = 'Below current national average of 28%';
+    } else if (v < 32) {
+      badge.textContent = 'HIGH'; badge.style.background = '#ffe0e0'; badge.style.color = '#c0392b';
+      hint.textContent = 'Near or above national average of 28%';
+    } else {
+      badge.textContent = 'CRITICAL'; badge.style.background = '#c0392b'; badge.style.color = 'white';
+      hint.textContent = 'Well above national average — common in urban districts (30–40%+ in many cities)';
+    }
+    calc();
+  }
+
+  function calc() {
+    var enrollment = parseFloat(document.getElementById('enrollment').value) || 5000;
+    var ppe = parseFloat(document.getElementById('ppe').value) || 15600;
+    var days = parseFloat(document.getElementById('days').value) || 180;
+    var abRate = parseFloat(document.getElementById('abRate').value) / 100;
+    var isADA = document.getElementById('fundingModel').value === 'ada';
+
+    var dailyPPE = ppe / days;
+    var chronicStudents = Math.round(enrollment * abRate);
+    var avgMissedDays = 22;
+
+    // 1. Lost Funding
+    var adaDaysLost = chronicStudents * avgMissedDays;
+    var fundingLost = isADA ? (adaDaysLost * dailyPPE) : (adaDaysLost * dailyPPE * 0.25); // enrollment states still waste ~25% in variable costs
+
+    // 2. Admin/intervention
+    var adminCost = chronicStudents * 300;
+
+    // 3. Remediation
+    var remediationCost = chronicStudents * 600;
+
+    // 4. Substitute ripple
+    var subRippleCost = Math.round((chronicStudents / 10) * 0.5 * 150);
+
+    var directTotal = fundingLost + adminCost + remediationCost + subRippleCost;
+    var perChronic = chronicStudents > 0 ? directTotal / chronicStudents : 0;
+
+    // MH Costs
+    var recommendedCounselors = Math.ceil(enrollment / 250);
+    var currentCounselors = Math.max(1, Math.floor(recommendedCounselors * 0.58));
+    var counselingGapCost = Math.max(0, (recommendedCounselors - currentCounselors)) * 68000;
+
+    var mhDrivenAbsent = Math.round(chronicStudents * 0.40);
+    var crisisCost = mhDrivenAbsent * 85;
+
+    var dropoutsAtRisk = Math.round(chronicStudents * 0.06);
+    var futureADALoss = dropoutsAtRisk * ppe;
+
+    var mhTotal = counselingGapCost + crisisCost + futureADALoss;
+    var combined = directTotal + mhTotal;
+
+    // Community burden
+    var communityBurden = chronicStudents * 5630;
+    var suspensions = Math.round(chronicStudents * 0.08); // ~8% also get suspended
+    var suspensionBurden = suspensions * 27260;
+
+    // UPDATE DOM
+    document.getElementById('totalVal').textContent = fmt(directTotal);
+    document.getElementById('totalSub').textContent = chronicStudents.toLocaleString() + ' chronically absent students — direct district cost estimate';
+    document.getElementById('perStudentVal').textContent = fmt(perChronic);
+
+    // Metrics grid
+    var metrics = [
+      { label: isADA ? 'Lost State ADA Funding' : 'Lost Variable Cost Value', value: fmt(fundingLost), sub: chronicStudents.toLocaleString() + ' students × ' + avgMissedDays + ' avg missed days', cls: 'red' },
+      { label: 'Admin & Intervention Labor', value: fmt(adminCost), sub: '$300 per chronically absent student', cls: 'orange' },
+      { label: 'Academic Remediation', value: fmt(remediationCost), sub: 'Tutoring, interventions, summer school', cls: 'orange' },
+      { label: 'Teacher Absence Ripple', value: fmt(subRippleCost), sub: 'Substitute costs from burnout spillover', cls: '' },
+      { label: 'Chronically Absent Students', value: chronicStudents.toLocaleString(), sub: (abRate*100).toFixed(0) + '% of ' + enrollment.toLocaleString() + ' enrolled', cls: 'dark' },
+      { label: 'Daily Per-Student Value', value: fmt(dailyPPE), sub: '$' + Math.round(ppe).toLocaleString() + ' PPE ÷ ' + days + ' days', cls: 'green' }
+    ];
+    var mg = document.getElementById('metricsGrid');
+    mg.innerHTML = '';
+    metrics.forEach(function(m) {
+      mg.innerHTML += '<div class="metric ' + m.cls + '"><div class="mlabel">' + m.label + '</div><div class="mvalue">' + m.value + '</div><div class="msub">' + m.sub + '</div></div>';
+    });
+
+    // Breakdown table
+    var calcNote1 = isADA
+      ? chronicStudents.toLocaleString() + ' × ' + avgMissedDays + ' days × ' + fmt(dailyPPE) + '/day'
+      : 'Variable cost (25%) × absent-day value — state aid retained';
+    var rows = [
+      [isADA ? 'Lost ADA State Funding' : 'Lost Variable-Cost Value', calcNote1, fundingLost],
+      ['Administrative Intervention Labor', chronicStudents.toLocaleString() + ' × $300/student', adminCost],
+      ['Academic Remediation Programs', chronicStudents.toLocaleString() + ' × $600/student', remediationCost],
+      ['Substitute Teacher Ripple Cost', Math.round(subRippleCost/150) + ' extra sub days × $150', subRippleCost],
+      ['TOTAL DIRECT ANNUAL COST', '', directTotal]
+    ];
+    var table = '<tr><th>Cost Category</th><th>Calculation</th><th class="amt">Amount</th></tr>';
+    rows.forEach(function(r) {
+      table += '<tr><td>' + r[0] + '</td><td class="note">' + r[1] + '</td><td class="amt">' + fmt(r[2]) + '</td></tr>';
+    });
+    document.getElementById('breakdownTable').innerHTML = table;
+
+    document.getElementById('sourceNote').textContent = isADA
+      ? 'ADA funding model: State funding is tied directly to daily attendance. Keller ISD (TX, 34,000 students) publicly reports losing $2.4M per 1 percentage point of ADA decline — approximately $70/student. This calculator applies the same per-student-per-day logic scaled to your enrollment and PPE.'
+      : 'Enrollment-based model: Your state funds by enrollment count, so you retain most state aid even when students are absent. However, districts still bear real costs in wasted instructional capacity, fixed staffing, and intervention needs. Variable cost loss estimated at ~25% of the daily per-pupil rate.';
+
+    // MH metrics
+    var mhMetrics = [
+      { label: 'Counseling Staffing Gap', value: fmt(counselingGapCost), sub: 'Need ' + recommendedCounselors + ' counselors (1:250 ratio) · Est. ' + currentCounselors + ' currently · $68K avg cost each', cls: 'purple' },
+      { label: 'Mental Health Crisis Response', value: fmt(crisisCost), sub: '~' + mhDrivenAbsent.toLocaleString() + ' MH-driven absences × $85/intervention', cls: 'purple' },
+      { label: 'Dropout Pipeline Funding Loss', value: fmt(futureADALoss), sub: '~' + dropoutsAtRisk + ' students at high dropout risk → lost future year funding', cls: 'red' }
+    ];
+    var mhg = document.getElementById('mhGrid');
+    mhg.innerHTML = '';
+    mhMetrics.forEach(function(m) {
+      mhg.innerHTML += '<div class="metric ' + m.cls + '"><div class="mlabel">' + m.label + '</div><div class="mvalue">' + m.value + '</div><div class="msub">' + m.sub + '</div></div>';
+    });
+    document.getElementById('mhTotal').textContent = fmt(mhTotal);
+    document.getElementById('combinedTotal').textContent = fmt(combined);
+
+    // Community grid
+    var comMetrics = [
+      { label: 'Community Economic Burden', value: fmt(communityBurden), sub: chronicStudents.toLocaleString() + ' chronically absent × $5,630 each (Penn GSE/UCLA 2025)', cls: 'red' },
+      { label: 'Suspension Social Burden', value: fmt(suspensionBurden), sub: '~' + suspensions + ' suspensions at $27,260 each — highly correlated with absenteeism', cls: 'orange' },
+      { label: 'Dropout Lifetime Burden', value: '$478,440 each', sub: 'Each non-graduate costs community nearly half a million dollars in lifetime earnings, services, and taxes', cls: 'dark' }
+    ];
+    var cg = document.getElementById('communityGrid');
+    cg.innerHTML = '';
+    comMetrics.forEach(function(m) {
+      cg.innerHTML += '<div class="metric ' + m.cls + '"><div class="mlabel">' + m.label + '</div><div class="mvalue">' + m.value + '</div><div class="msub">' + m.sub + '</div></div>';
+    });
+  }
+
+  updateSlider();
+</script>
+</body>
+</html>
